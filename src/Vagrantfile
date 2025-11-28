@@ -1,0 +1,75 @@
+ENV['VAGRANT_SERVER_URL'] = 'http://vagrant.elab.pro'
+
+Vagrant.configure("2") do |config|
+  config.vm.synced_folder "./.init", "/home/vagrant/.init"
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.boot_timeout = 1000
+  config.vm.provider "virtualbox" do |vb|
+    vb.check_guest_additions = false
+  end
+  config.ssh.connect_timeout = 100
+
+  setting_system = <<-SHELL
+    sudo swapoff -a
+    sudo sed -i '/swap/d' /etc/fstab
+  SHELL
+  manager_node = <<-SHELL
+    sudo INSTALL_K3S_VERSION="v1.30.14+k3s2" \
+       INSTALL_K3S_EXEC="server \
+           --bind-address=192.168.33.11 \
+           --node-external-ip=192.168.33.11 \
+           --advertise-address=192.168.33.11 \
+           --node-ip=192.168.33.11 \
+           --flannel-iface=enp0s8 \
+           --cluster-init \
+           --disable=traefik" \
+        bash /home/vagrant/.init/install_k3s.sh
+    sudo k3s kubectl apply -f  \
+    https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/baremetal/deploy.yaml
+    sudo k3s kubectl apply -f  \
+    https://github.com/cert-manager/cert-manager/releases/download/v1.19.1/cert-manager.yaml
+    sudo cat /var/lib/rancher/k3s/server/node-token > /home/vagrant/.init/k3s_token
+  SHELL
+  remove_token = <<-SHELL
+    sudo rm -rf /home/vagrant/.init/k3s_token
+  SHELL
+  # Менеджер
+  config.vm.define "manager01" do |manager|
+    manager.vm.hostname = "manager01"
+    manager.vm.network "private_network", ip: "192.168.33.11"
+    manager.vm.provider "virtualbox" do |vb|
+      vb.memory = 4096
+      vb.cpus = 4
+    end 
+    manager.vm.provision "shell", inline: setting_system
+    manager.vm.provision "shell", inline: manager_node
+  end
+  # Рабочие узлы созданные в цикле для оптимизации кода
+  (1..2).each do |i|
+    config.vm.define "worker0#{i}" do |worker|
+      agent_ip="192.168.33.#{11 + i}"
+      worker.vm.hostname = "worker0#{i}"
+      worker.vm.network "private_network", ip: "#{agent_ip}"
+      worker.vm.provider "virtualbox" do |vb|
+        vb.memory = 4096
+        vb.cpus = 4
+      end
+      worker.vm.provision "shell", inline: setting_system
+      install_cmd = %Q{
+        sudo INSTALL_K3S_VERSION="v1.30.14+k3s2" \\
+        INSTALL_K3S_EXEC="agent \\
+        --server=https://192.168.33.11:6443 \\
+        --token=$(cat /home/vagrant/.init/k3s_token) \\
+        --node-ip=#{agent_ip} \\
+        --node-external-ip=#{agent_ip} \\
+        --bind-address=#{agent_ip} \\
+        --flannel-iface=enp0s8" \\
+        bash /home/vagrant/.init/install_k3s.sh
+      }
+      worker.vm.provision "shell", inline: install_cmd
+      if i == 2
+        worker.vm.provision "shell", inline: remove_token
+      end
+    end
+  end
+end

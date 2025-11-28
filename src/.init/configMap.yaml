@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-booking
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: reservations_db
+  RABBIT_MQ_HOST: rabbitmq
+  RABBIT_MQ_PORT: "5672"
+  RABBIT_MQ_QUEUE_NAME: messagequeue
+  RABBIT_MQ_EXCHANGE: messagequeue-exchange
+  HOTEL_SERVICE_HOST: hotel-service
+  HOTEL_SERVICE_PORT: "8082"
+  PAYMENT_SERVICE_HOST: payment-service
+  PAYMENT_SERVICE_PORT: "8084"
+  LOYALTY_SERVICE_HOST: loyalty-service
+  LOYALTY_SERVICE_PORT: "8085"
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-hotel
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: hotels_db
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-session
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: users_db
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-payment
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: payments_db
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-loyalty
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: balances_db
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-for-report
+data:
+  POSTGRES_HOST: database
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: statistics_db
+  RABBIT_MQ_HOST: rabbitmq
+  RABBIT_MQ_PORT: "5672"
+  RABBIT_MQ_QUEUE_NAME: messagequeue
+  RABBIT_MQ_EXCHANGE: messagequeue-exchange
+
+---
+
+apiVersion: v1 
+kind: ConfigMap
+metadata:
+  name: config-for-gateway
+data:
+  SESSION_SERVICE_HOST: session-service
+  SESSION_SERVICE_PORT: "8081"
+  HOTEL_SERVICE_HOST: hotel-service
+  HOTEL_SERVICE_PORT: "8082"
+  PAYMENT_SERVICE_HOST: payment-service
+  PAYMENT_SERVICE_PORT: "8084"
+  LOYALTY_SERVICE_HOST: loyalty-service
+  LOYALTY_SERVICE_PORT: "8085"
+  REPORT_SERVICE_HOST: report-service
+  REPORT_SERVICE_PORT: "8086"
+  BOOKING_SERVICE_HOST: booking-service
+  BOOKING_SERVICE_PORT: "8083"

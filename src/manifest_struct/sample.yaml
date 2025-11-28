@@ -1,0 +1,60 @@
+# 1. Заголовочная информация (определение типа ресурса и его метаданных)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    run: apache # Метка для удобности фильтрации deployments
+  name: apache
+
+# 2. Определение спецификации (как будет вести себя Deployment)
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: apache # метка по которой выбирается под для управления
+  strategy: {}
+
+# 3. Шаблон пода (описание того, как выглядит под, который будет создаваться)
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        run: apache # Создание метки для того, чтобы контролер репликации, нашёл под
+    spec:
+      containers:
+      - image: minivozhd/example-apache:latest
+        name: apache
+        ports:
+        - containerPort: 80
+        resources: {} # Если ничего не указываем, по ресурсам, то можем не писать
+
+# 4. Финальная секция (статус Deployment)
+status: {} #k8s сам заполняет
+
+---
+# 1. Заголовочная информация (определение типа ресурса и его метаданных)
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null # необязательный парметр. k8s сам его заполняет(время создания)
+  labels:
+    run: apache # Метка для удобства поиска service(можно и по имени)
+  name: apache
+
+# 2. Определение спецификации (как будет вести себя Service)
+spec:
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: 80
+
+# 3. Определение критерия выбора подов (selector)
+  selector:
+    run: apache # Применение при наличие такой метки у пода
+# 4. Определение типа сервиса (LoadBalancer)
+  type: LoadBalancer
+
+# 5. Финальная секция (статус Service)
+status:
+  loadBalancer: {} # так же как и со временем
